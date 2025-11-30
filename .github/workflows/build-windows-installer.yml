@@ -1,7 +1,6 @@
 name: PoC Build Installer - Windows
 
 on:
-  pull_request: {}
   workflow_dispatch:
 
 permissions:
@@ -14,20 +13,12 @@ jobs:
     with:
       release_type: ""
 
-  build:
-    runs-on: windows-2022
-    needs: version
-    steps:
-      - uses: actions/checkout@v5
-      - run: echo "Version: ${{ needs.version.outputs.chia-installer-version }}"
-      - run: echo "PoC build step executed"
-
   publish:
-    needs: [version, build]
+    needs: version
     uses: ./.github/workflows/reflow-publish-installer.yml
     with:
       concurrency-name: "poc"
       chia-installer-version: ${{ needs.version.outputs.chia-installer-version }}
       chia-dev-version: ${{ needs.version.outputs.chia-dev-version }}
-      configuration: '{"test":"poc"}'
+      configuration: '{"poc": true}'
     secrets: inherit
